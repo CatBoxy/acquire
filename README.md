@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Acquire Companion
 
-## Getting Started
+A real-time companion web app for the board game **Acquire** (Avalon Hill 2015 edition). Players use their physical boards and tiles; the app replaces the money, stock cards, and stockholder info card — handling turn order, merger resolution, bonus calculations, and end-game detection. Spanish UI (es-AR) by default. See [SPEC.md](./SPEC.md) for the full game rules and design decisions.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+### 1. Supabase project
+
+Create a [Supabase](https://supabase.com) project. In the **SQL Editor**, run the migration at `supabase/migrations/0001_rooms.sql` to create the `rooms` table.
+
+### 2. Environment variables
+
+Copy `.env.local.example` or create `.env.local` with:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-or-publishable-key
+SUPABASE_SERVICE_ROLE_KEY=your-secret-or-service-role-key
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Install and run
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm install
+pnpm dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000). Create a room, share the 4-letter code with friends.
 
-## Learn More
+### 4. Run tests
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm test           # unit tests (vitest)
+pnpm test --coverage # with coverage report
+pnpm tsc --noEmit   # type check
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Vercel deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Push to a Git repository connected to [Vercel](https://vercel.com).
+2. In the Vercel project settings, add the same three environment variables from `.env.local`.
+3. Deploy. The app uses Next.js App Router — no special build configuration needed.
 
-## Deploy on Vercel
+## Tech stack
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Next.js 15** (App Router, TypeScript strict)
+- **Supabase** (Postgres + Realtime, no Auth)
+- **Tailwind CSS** + **shadcn/ui**
+- **Zod** (runtime validation)
+- **Vitest** (unit tests)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project structure
+
+```
+app/            → Pages and API routes
+components/     → UI components (board, hand, chains, decisions, etc.)
+lib/engine/     → Pure game engine (types, reducer, effects, prices, board)
+lib/supabase/   → Supabase client wrappers
+lib/hooks/      → React hooks (useRoomState)
+lib/i18n/       → Spanish UI strings
+tests/engine/   → Engine unit tests
+supabase/       → Database migrations
+```
+
+See [SPEC.md](./SPEC.md) for the full specification.
