@@ -28,6 +28,11 @@ function makePlayingState(playerNames: string[]): GameState {
     pendingDecisions: [],
     log: [],
     endAnnouncedBy: null,
+    publicStocks: true,
+    dividendsEnabled: false,
+    onlineMode: false,
+    tileMarketEnabled: false,
+    market: [],
   };
 }
 
@@ -364,7 +369,7 @@ describe('join validation', () => {
     const state: GameState = {
       phase: 'lobby', hostId: 'host', players: [], currentSeat: 0,
       turnPhase: 'awaiting_place', bag: [], board: {}, chains: emptyChains(),
-      pendingDecisions: [], log: [], endAnnouncedBy: null,
+      pendingDecisions: [], log: [], endAnnouncedBy: null, publicStocks: true, dividendsEnabled: false, onlineMode: false, tileMarketEnabled: false, market: [],
     };
     const result = applyAction(state, { type: 'join', name: '' }, 'p1');
     expect(result.error).toBe('Ingresá tu nombre');
@@ -374,7 +379,7 @@ describe('join validation', () => {
     const state: GameState = {
       phase: 'lobby', hostId: 'host', players: [], currentSeat: 0,
       turnPhase: 'awaiting_place', bag: [], board: {}, chains: emptyChains(),
-      pendingDecisions: [], log: [], endAnnouncedBy: null,
+      pendingDecisions: [], log: [], endAnnouncedBy: null, publicStocks: true, dividendsEnabled: false, onlineMode: false, tileMarketEnabled: false, market: [],
     };
     const result = applyAction(state, { type: 'join', name: '   ' }, 'p1');
     expect(result.error).toBe('Ingresá tu nombre');

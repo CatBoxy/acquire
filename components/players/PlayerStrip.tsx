@@ -33,11 +33,13 @@ export default function PlayerStrip({
   currentSeat,
   myId,
   chains,
+  publicStocks = true,
 }: {
   players: Player[];
   currentSeat: number;
   myId: string;
   chains: Record<ChainId, Chain>;
+  publicStocks?: boolean;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const sorted = [...players].sort((a, b) => a.seat - b.seat);
@@ -47,8 +49,9 @@ export default function PlayerStrip({
       {sorted.map((p) => {
         const isCurrent = p.seat === currentSeat;
         const isMe = p.id === myId;
+        const canSeeStocks = isMe || publicStocks;
         const portfolio = calcPortfolio(p, chains);
-        const expanded = expandedId === p.id;
+        const expanded = expandedId === p.id && canSeeStocks;
 
         return (
           <div key={p.id}>
@@ -59,7 +62,7 @@ export default function PlayerStrip({
                 isCurrent && "bg-secondary/60",
                 !isCurrent && "hover:bg-secondary/30",
               )}
-              onClick={() => setExpandedId(expanded ? null : p.id)}
+              onClick={() => canSeeStocks && setExpandedId(expanded ? null : p.id)}
             >
               {/* Turn indicator */}
               <span
@@ -80,12 +83,14 @@ export default function PlayerStrip({
               </span>
 
               {/* Portfolio total */}
-              <span className="ml-auto text-sm tabular-nums whitespace-nowrap">
-                {fmtMoney(portfolio.total)}
-              </span>
+              {canSeeStocks && (
+                <span className="ml-auto text-sm tabular-nums whitespace-nowrap">
+                  {fmtMoney(portfolio.total)}
+                </span>
+              )}
 
               {/* Stock mini-dots */}
-              {portfolio.holdings.length > 0 && (
+              {canSeeStocks && portfolio.holdings.length > 0 && (
                 <div className="flex gap-0.5">
                   {portfolio.holdings.map((h) => (
                     <span

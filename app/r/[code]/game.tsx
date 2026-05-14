@@ -15,6 +15,7 @@ import FoundChainDialog from "@/components/decisions/FoundChainDialog";
 import MergerSurvivorDialog from "@/components/decisions/MergerSurvivorDialog";
 import AcquiredStockDialog from "@/components/decisions/AcquiredStockDialog";
 import WaitingOverlay from "@/components/game/WaitingOverlay";
+import TileMarket from "@/components/game/TileMarket";
 import ActionSheet from "@/components/game/ActionSheet";
 import GameLog from "@/components/log/GameLog";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,15 @@ export default function Game({
 
   async function handleDraw(tile: string): Promise<string | null> {
     return dispatch({ type: "draw_tile", tile });
+  }
+
+  async function handleDrawOnline(): Promise<string | null> {
+    return dispatch({ type: "draw_tile" });
+  }
+
+  async function handleMarketPick(tile: string) {
+    const err = await dispatch({ type: "draw_tile", tile });
+    if (err) toast.error(err);
   }
 
   async function handleEndTurn() {
@@ -141,6 +151,15 @@ export default function Game({
       {/* Chain bar */}
       <ChainBar chains={state.chains} />
 
+      {/* Tile market (when enabled) */}
+      {state.tileMarketEnabled && (
+        <TileMarket
+          market={state.market}
+          canPick={isMyTurn && turnPhase === "awaiting_draw" && myPlayer!.hand.length < 6}
+          onPick={handleMarketPick}
+        />
+      )}
+
       {/* Board */}
       <Board
         board={state.board}
@@ -158,6 +177,7 @@ export default function Game({
         currentSeat={state.currentSeat}
         myId={session.playerId}
         chains={state.chains}
+        publicStocks={state.publicStocks}
       />
 
       {/* Hand + inline revert button + hints toggle */}
@@ -305,7 +325,10 @@ export default function Game({
         <ActionSheet>
           <DrawTilePrompt
             handSize={myPlayer!.hand.length}
+            onlineMode={state.onlineMode}
+            tileMarketEnabled={state.tileMarketEnabled}
             onDraw={handleDraw}
+            onDrawOnline={handleDrawOnline}
             onEndTurn={handleEndTurn}
           />
         </ActionSheet>

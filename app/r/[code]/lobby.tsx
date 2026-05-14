@@ -18,7 +18,7 @@ export default function Lobby({
 }) {
   const router = useRouter();
   const [starting, setStarting] = useState(false);
-  const { state, session } = room;
+  const { state, session, dispatch } = room;
 
   if (!state || !session) return null;
 
@@ -114,6 +114,94 @@ export default function Lobby({
               </li>
             ))}
           </ul>
+        </div>
+
+        {/* Game settings */}
+        <div className="space-y-2">
+          <label className="flex items-center gap-3 rounded-md bg-secondary/30 px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={state.publicStocks}
+              disabled={!isHost}
+              onChange={async (e) => {
+                const err = await dispatch({
+                  type: "set_public_stocks",
+                  enabled: e.target.checked,
+                });
+                if (err) toast.error(err);
+              }}
+              className="size-4 rounded accent-primary"
+            />
+            <span className="flex-1">
+              <span className="text-base font-medium">{es.lobby.publicStocks}</span>
+              <span className="block text-sm text-muted-foreground">
+                {es.lobby.publicStocksHint}
+              </span>
+            </span>
+          </label>
+          <label className="flex items-center gap-3 rounded-md bg-secondary/30 px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={state.dividendsEnabled}
+              disabled={!isHost}
+              onChange={async (e) => {
+                const err = await dispatch({
+                  type: "set_dividends_enabled",
+                  enabled: e.target.checked,
+                });
+                if (err) toast.error(err);
+              }}
+              className="size-4 rounded accent-primary"
+            />
+            <span className="flex-1">
+              <span className="text-base font-medium">{es.lobby.dividendsLabel}</span>
+              <span className="block text-sm text-muted-foreground">
+                {es.lobby.dividendsHint}
+              </span>
+            </span>
+          </label>
+          <label className="flex items-center gap-3 rounded-md bg-secondary/30 px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={state.onlineMode}
+              disabled={!isHost}
+              onChange={async (e) => {
+                const err = await dispatch({
+                  type: "set_online_mode",
+                  enabled: e.target.checked,
+                });
+                if (err) toast.error(err);
+              }}
+              className="size-4 rounded accent-primary"
+            />
+            <span className="flex-1">
+              <span className="text-base font-medium">{es.lobby.onlineModeLabel}</span>
+              <span className="block text-sm text-muted-foreground">
+                {es.lobby.onlineModeHint}
+              </span>
+            </span>
+          </label>
+          <label className="flex items-center gap-3 rounded-md bg-secondary/30 px-3 py-2.5">
+            <input
+              type="checkbox"
+              checked={state.tileMarketEnabled}
+              disabled={!isHost}
+              onChange={async (e) => {
+                const err = await dispatch({
+                  type: "set_tile_market_enabled",
+                  enabled: e.target.checked,
+                });
+                if (err) toast.error(err);
+              }}
+              className="size-4 rounded accent-primary"
+            />
+            <span className="flex-1">
+              <span className="text-base font-medium">{es.lobby.tileMarketLabel}</span>
+              <span className="block text-sm text-muted-foreground">
+                {es.lobby.tileMarketHint}
+              </span>
+            </span>
+          </label>
         </div>
 
         {/* Actions */}

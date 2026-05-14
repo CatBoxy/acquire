@@ -10,9 +10,12 @@ import {
   ALL_TILES,
   CHAIN_BY_ID,
   CHAIN_IDS,
+  DIVIDEND_DIVISOR,
   HAND_SIZE,
+  MIN_DIVIDEND_CHAIN_SIZE,
   STARTING_MONEY,
   STOCKS_PER_CHAIN,
+  TILE_MARKET_SIZE,
 } from './constants';
 import { getBuySellPrice, getStockholderBonus } from './prices';
 import { seededShuffle } from './shuffle';
@@ -68,6 +71,13 @@ function playersFromSeat(state: GameState, startSeat: number): Player[] {
   const sorted = [...state.players].sort((a, b) => a.seat - b.seat);
   const idx = sorted.findIndex((p) => p.seat === startSeat);
   return [...sorted.slice(idx), ...sorted.slice(0, idx)];
+}
+
+/** Move tiles from bag to market until market is full or bag is empty. Mutates state. */
+export function refillMarket(state: GameState): void {
+  while (state.market.length < TILE_MARKET_SIZE && state.bag.length > 0) {
+    state.market.push(state.bag.shift()!);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -130,6 +140,12 @@ export function initGame(state: GameState): GameState {
       if (s.bag.length === 0) break;
       player.hand.push(s.bag.shift()!);
     }
+  }
+
+  // Populate tile market if enabled
+  s.market = [];
+  if (s.tileMarketEnabled) {
+    refillMarket(s);
   }
 
   s.currentSeat = 0;
@@ -394,19 +410,47 @@ export function applyBuyStocks(
 // Draw tile
 // ---------------------------------------------------------------------------
 
+/**
+ * Pick a random tile from the bag. Injectable RNG for testing;
+ * defaults to crypto-quality randomness in production.
+ */
+export function pickRandomTile(
+  bag: TileCode[],
+  rng: () => number = () => crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000,
+): TileCode {
+  const idx = Math.floor(rng() * bag.length);
+  return bag[idx];
+}
+
 export function applyDrawTile(
   state: GameState,
-  tile: TileCode,
+  tile: TileCode | undefined,
   actorId: string,
+  rng?: () => number,
 ): GameState {
   const s = cloneState(state);
   const player = getPlayer(s, actorId);
 
-  // Remove from bag, add to hand
-  s.bag = s.bag.filter((t) => t !== tile);
-  player.hand.push(tile);
+  let drawn: TileCode;
+  if (s.tileMarketEnabled) {
+    // Market mode: tile was picked from the market by the player
+    drawn = tile!;
+    s.market = s.market.filter((t) => t !== drawn);
+    s.log.push(
+      logEntry(actorId, 'tile_market_draw', `${player.name} eligió ${drawn} del mercado`),
+    );
+    refillMarket(s);
+  } else if (s.onlineMode) {
+    drawn = pickRandomTile(s.bag, rng);
+    s.bag = s.bag.filter((t) => t !== drawn);
+    s.log.push(logEntry(actorId, 'tile_drawn', `${player.name} robó una ficha`));
+  } else {
+    drawn = tile!;
+    s.bag = s.bag.filter((t) => t !== drawn);
+    s.log.push(logEntry(actorId, 'tile_drawn', `${player.name} robó una ficha`));
+  }
 
-  s.log.push(logEntry(actorId, 'tile_drawn', `${player.name} robó una ficha`));
+  player.hand.push(drawn);
 
   return s;
 }
@@ -418,8 +462,9 @@ export function applyDrawTile(
 export function applyDiscardUnplayable(
   state: GameState,
   tile: TileCode,
-  replacement: TileCode,
+  replacement: TileCode | undefined,
   actorId: string,
+  rng?: () => number,
 ): GameState {
   const s = cloneState(state);
   const player = getPlayer(s, actorId);
@@ -436,13 +481,65 @@ export function applyDiscardUnplayable(
     ),
   );
 
-  // Draw replacement from bag
-  s.bag = s.bag.filter((t) => t !== replacement);
-  player.hand.push(replacement);
+  // Draw replacement
+  let drawn: TileCode;
+  if (s.tileMarketEnabled) {
+    drawn = replacement!;
+    s.market = s.market.filter((t) => t !== drawn);
+    refillMarket(s);
+  } else if (s.onlineMode) {
+    drawn = pickRandomTile(s.bag, rng);
+    s.bag = s.bag.filter((t) => t !== drawn);
+  } else {
+    drawn = replacement!;
+    s.bag = s.bag.filter((t) => t !== drawn);
+  }
+  player.hand.push(drawn);
 
   s.log.push(logEntry(actorId, 'tile_drawn', `${player.name} robó una ficha`));
 
   return s;
+}
+
+// ---------------------------------------------------------------------------
+// Dividends (expansion rule)
+// ---------------------------------------------------------------------------
+
+export type DividendBreakdown = {
+  chainId: ChainId;
+  shares: number;
+  amount: number;
+};
+
+/**
+ * Calculate dividends for a player from all active chains with size ≥ MIN_DIVIDEND_CHAIN_SIZE.
+ * Pure function — always returns correct totals regardless of dividendsEnabled flag.
+ */
+export function calculateDividends(
+  state: GameState,
+  playerId: string,
+): { total: number; breakdown: DividendBreakdown[] } {
+  const player = getPlayer(state, playerId);
+  const breakdown: DividendBreakdown[] = [];
+  let total = 0;
+
+  for (const chainId of CHAIN_IDS) {
+    const chain = state.chains[chainId];
+    if (!chain.active) continue;
+    if (chain.tiles.length < MIN_DIVIDEND_CHAIN_SIZE) continue;
+
+    const shares = player.stocks[chainId];
+    if (shares <= 0) continue;
+
+    const price = getBuySellPrice(CHAIN_BY_ID[chainId].tier, chain.tiles.length);
+    const perShare = Math.floor(price / DIVIDEND_DIVISOR);
+    const amount = shares * perShare;
+
+    breakdown.push({ chainId, shares, amount });
+    total += amount;
+  }
+
+  return { total, breakdown };
 }
 
 // ---------------------------------------------------------------------------
@@ -465,8 +562,26 @@ export function applyEndTurn(state: GameState, actorId: string): GameState {
   s.turnPhase = 'awaiting_place';
   s.pendingDecisions = [];
 
-  // Check no-legal-placements edge case
+  // Pay dividends to the new current player (expansion rule)
   const nextPlayer = currentPlayer(s);
+  if (s.dividendsEnabled) {
+    const div = calculateDividends(s, nextPlayer.id);
+    if (div.total > 0) {
+      nextPlayer.money += div.total;
+      const breakdownText = div.breakdown
+        .map((d) => `$${d.amount.toLocaleString('es-AR')} de ${CHAIN_BY_ID[d.chainId].name}`)
+        .join(', ');
+      s.log.push(
+        logEntry(
+          nextPlayer.id,
+          'dividend_payment',
+          `${nextPlayer.name} cobró $${div.total.toLocaleString('es-AR')} en dividendos (${breakdownText})`,
+        ),
+      );
+    }
+  }
+
+  // Check no-legal-placements edge case
   if (!hasLegalPlacement(s, nextPlayer.hand)) {
     s.log.push(
       logEntry(

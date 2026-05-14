@@ -54,6 +54,14 @@ export const es = {
     leaveRoom: 'Salir de la sala',
     youAreHost: 'Sos el anfitrión',
     seatNumber: (n: number) => `Asiento ${n}`,
+    publicStocks: 'Acciones públicas',
+    publicStocksHint: 'Los jugadores pueden ver las acciones de los demás',
+    dividendsLabel: 'Dividendos',
+    dividendsHint: 'Los jugadores reciben dividendos de cadenas activas (tamaño ≥5) al inicio de cada turno',
+    onlineModeLabel: 'Modo online',
+    onlineModeHint: 'El app reparte las fichas automáticamente',
+    tileMarketLabel: 'Mercado de fichas',
+    tileMarketHint: 'Los jugadores eligen del mercado público en lugar de robar a ciegas',
   },
 
   game: {
@@ -75,6 +83,8 @@ export const es = {
     players: 'Jugadores',
     board: 'Tablero',
     revertPlacement: 'Revertir colocación',
+    tileMarket: 'Mercado',
+    tileMarketEmpty: 'Mercado vacío',
   },
 
   chain: {
@@ -137,6 +147,8 @@ export const es = {
       prompt: '¿Qué ficha robaste?',
       enterTile: 'Ingresá el código (ej: F5)',
       confirm: 'Robar',
+      drawDigital: (n: number) => n === 1 ? 'Robar 1 ficha' : `Robar ${n} fichas`,
+      pickFromMarket: 'Elegí una ficha del mercado',
       discardUnplayable: 'Descartar fichas imposibles',
       unplayableExplanation: 'Estas fichas fusionarían dos cadenas seguras y son imposibles de jugar. Descartalas y robá reemplazo.',
     },

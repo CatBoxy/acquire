@@ -49,6 +49,11 @@ function makeState(
     pendingDecisions: [],
     log: [],
     endAnnouncedBy: null,
+    publicStocks: true,
+    dividendsEnabled: false,
+    onlineMode: false,
+    tileMarketEnabled: false,
+    market: [],
   };
 }
 

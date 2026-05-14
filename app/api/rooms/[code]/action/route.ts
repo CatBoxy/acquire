@@ -17,6 +17,10 @@ const CHAIN_IDS = [
 const ChainIdSchema = z.enum(CHAIN_IDS);
 
 const ActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('set_public_stocks'), enabled: z.boolean() }),
+  z.object({ type: z.literal('set_dividends_enabled'), enabled: z.boolean() }),
+  z.object({ type: z.literal('set_online_mode'), enabled: z.boolean() }),
+  z.object({ type: z.literal('set_tile_market_enabled'), enabled: z.boolean() }),
   z.object({ type: z.literal('place_tile'), tile: z.string() }),
   z.object({ type: z.literal('choose_founding_chain'), chainId: ChainIdSchema }),
   z.object({ type: z.literal('choose_merger_survivor'), chainId: ChainIdSchema }),
@@ -32,11 +36,11 @@ const ActionSchema = z.discriminatedUnion('type', [
       z.object({ chainId: ChainIdSchema, count: z.number().int().min(0) }),
     ),
   }),
-  z.object({ type: z.literal('draw_tile'), tile: z.string() }),
+  z.object({ type: z.literal('draw_tile'), tile: z.string().optional() }),
   z.object({
     type: z.literal('discard_unplayable'),
     tile: z.string(),
-    replacement: z.string(),
+    replacement: z.string().optional(),
   }),
   z.object({ type: z.literal('announce_end') }),
   z.object({ type: z.literal('end_turn') }),
@@ -122,6 +126,12 @@ function redactState(state: GameState, callerId: string): GameState {
     players: state.players.map((p) => ({
       ...p,
       hand: p.id === callerId ? p.hand : [],
+      stocks:
+        p.id === callerId || state.publicStocks
+          ? p.stocks
+          : (Object.fromEntries(
+              Object.keys(p.stocks).map((k) => [k, 0]),
+            ) as typeof p.stocks),
       session: '',
     })),
   };

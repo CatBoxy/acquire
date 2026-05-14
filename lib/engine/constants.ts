@@ -28,6 +28,15 @@ export const STOCKS_PER_CHAIN = 24;
 /** A player can buy at most this many stock cards in their buy phase. */
 export const MAX_STOCK_PURCHASE_PER_TURN = 3;
 
+/** Minimum chain size required to pay dividends (expansion rule). */
+export const MIN_DIVIDEND_CHAIN_SIZE = 5;
+
+/** Dividend divisor: per-share dividend = floor(buySellPrice / DIVIDEND_DIVISOR). */
+export const DIVIDEND_DIVISOR = 20;
+
+/** Number of face-up tiles in the public tile market (expansion rule). */
+export const TILE_MARKET_SIZE = 4;
+
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 6;
 

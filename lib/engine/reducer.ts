@@ -68,6 +68,34 @@ export function applyAction(
       result = initGame(state);
       break;
 
+    case 'set_public_stocks': {
+      const s = cloneState(state);
+      s.publicStocks = action.enabled;
+      result = s;
+      break;
+    }
+
+    case 'set_dividends_enabled': {
+      const s = cloneState(state);
+      s.dividendsEnabled = action.enabled;
+      result = s;
+      break;
+    }
+
+    case 'set_online_mode': {
+      const s = cloneState(state);
+      s.onlineMode = action.enabled;
+      result = s;
+      break;
+    }
+
+    case 'set_tile_market_enabled': {
+      const s = cloneState(state);
+      s.tileMarketEnabled = action.enabled;
+      result = s;
+      break;
+    }
+
     case 'place_tile':
       // place_tile sets its own _snapshot; return directly
       return { state: applyPlaceTile(state, action.tile, actorId) };

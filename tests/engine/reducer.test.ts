@@ -21,6 +21,11 @@ function makeLobbyState(hostId: string): GameState {
     pendingDecisions: [],
     log: [],
     endAnnouncedBy: null,
+    publicStocks: true,
+    dividendsEnabled: false,
+    onlineMode: false,
+    tileMarketEnabled: false,
+    market: [],
   };
 }
 
@@ -76,6 +81,11 @@ function makePlayingState(
     pendingDecisions: [],
     log: [],
     endAnnouncedBy: null,
+    publicStocks: true,
+    dividendsEnabled: false,
+    onlineMode: false,
+    tileMarketEnabled: false,
+    market: [],
     ...overrides,
   };
 }

@@ -58,7 +58,7 @@ export default function ChainBar({
         <DrawerHeader>
           <DrawerTitle>{es.chain.hq} — {es.game.stocks}</DrawerTitle>
         </DrawerHeader>
-        <div className="px-4 pb-6 space-y-2">
+        <div className="px-4 pb-6 space-y-2 overflow-y-auto">
           {CHAINS.map((def) => {
             const chain = chains[def.id];
             const active = chain.active;

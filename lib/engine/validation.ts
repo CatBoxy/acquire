@@ -31,6 +31,14 @@ export function validateAction(
       return validateJoin(state, action.name);
     case 'start_game':
       return validateStartGame(state, actorId);
+    case 'set_public_stocks':
+      return validateSetPublicStocks(state, actorId);
+    case 'set_dividends_enabled':
+      return validateSetDividendsEnabled(state, actorId);
+    case 'set_online_mode':
+      return validateSetOnlineMode(state, actorId);
+    case 'set_tile_market_enabled':
+      return validateSetTileMarketEnabled(state, actorId);
     case 'place_tile':
       return validatePlaceTile(state, action.tile, actorId);
     case 'choose_founding_chain':
@@ -73,6 +81,30 @@ function validateJoin(state: GameState, name: string): string | null {
   if (state.players.length >= MAX_PLAYERS) return 'La sala está completa';
   if (state.players.some((p) => p.name === name.trim()))
     return 'Ese nombre ya está en uso en esta sala';
+  return null;
+}
+
+function validateSetPublicStocks(state: GameState, actorId: string): string | null {
+  if (state.phase !== 'lobby') return 'Solo se puede cambiar en el lobby';
+  if (state.hostId !== actorId) return 'Solo el anfitrión puede cambiar esta opción';
+  return null;
+}
+
+function validateSetDividendsEnabled(state: GameState, actorId: string): string | null {
+  if (state.phase !== 'lobby') return 'Solo se puede cambiar en el lobby';
+  if (state.hostId !== actorId) return 'Solo el anfitrión puede cambiar esta opción';
+  return null;
+}
+
+function validateSetOnlineMode(state: GameState, actorId: string): string | null {
+  if (state.phase !== 'lobby') return 'Solo se puede cambiar en el lobby';
+  if (state.hostId !== actorId) return 'Solo el anfitrión puede cambiar esta opción';
+  return null;
+}
+
+function validateSetTileMarketEnabled(state: GameState, actorId: string): string | null {
+  if (state.phase !== 'lobby') return 'Solo se puede cambiar en el lobby';
+  if (state.hostId !== actorId) return 'Solo el anfitrión puede cambiar esta opción';
   return null;
 }
 
@@ -204,11 +236,25 @@ function validateBuyStocks(
 
 function validateDrawTile(
   state: GameState,
-  tile: string,
+  tile: string | undefined,
   actorId: string,
 ): string | null {
   if (!isCurrentPlayer(state, actorId)) return 'No es tu turno';
   if (state.turnPhase !== 'awaiting_draw') return 'No es tu turno';
+  // Market mode: tile required, must be in market
+  if (state.tileMarketEnabled) {
+    if (!tile) return 'Elegí una ficha del mercado';
+    if (!state.market.includes(tile)) return 'Esa ficha no está en el mercado';
+    return null;
+  }
+  // Online mode (no market): tile must be absent
+  if (state.onlineMode) {
+    if (tile) return 'En modo online no se puede elegir la ficha';
+    if (state.bag.length === 0) return 'No quedan fichas en la bolsa';
+    return null;
+  }
+  // Hybrid mode: tile is required, must be in bag
+  if (!tile) return 'Esa ficha no es válida';
   if (!isValidTile(tile)) return 'Esa ficha no es válida';
   if (!state.bag.includes(tile))
     return 'Esa ficha no está en la bolsa. Verificá.';
@@ -217,7 +263,7 @@ function validateDrawTile(
 
 function validateDiscardUnplayable(
   state: GameState,
-  action: { tile: string; replacement: string },
+  action: { tile: string; replacement?: string },
   actorId: string,
 ): string | null {
   if (!isCurrentPlayer(state, actorId)) return 'No es tu turno';
@@ -225,6 +271,20 @@ function validateDiscardUnplayable(
   const player = currentPlayer(state);
   if (!player.hand.includes(action.tile))
     return 'No tenés esa ficha en la mano';
+  // Market mode: replacement required, must be in market
+  if (state.tileMarketEnabled) {
+    if (!action.replacement) return 'Elegí una ficha del mercado';
+    if (!state.market.includes(action.replacement)) return 'Esa ficha no está en el mercado';
+    return null;
+  }
+  // Online mode (no market): replacement must be absent
+  if (state.onlineMode) {
+    if (action.replacement) return 'En modo online no se puede elegir la ficha';
+    if (state.bag.length === 0) return 'No quedan fichas en la bolsa';
+    return null;
+  }
+  // Hybrid mode: replacement is required, must be in bag
+  if (!action.replacement) return 'Esa ficha no es válida';
   if (!isValidTile(action.replacement)) return 'Esa ficha no es válida';
   if (!state.bag.includes(action.replacement))
     return 'Esa ficha no está en la bolsa. Verificá.';

@@ -82,6 +82,16 @@ export type GameState = {
   pendingDecisions: { playerId: string; decision: Decision }[];
   log: LogEntry[];
   endAnnouncedBy: string | null;
+  /** When false, other players' stock holdings are hidden during the game. */
+  publicStocks: boolean;
+  /** When true, players collect dividends from active chains (size ≥5) at turn start. */
+  dividendsEnabled: boolean;
+  /** When true, the app deals tiles automatically (no physical bag needed). */
+  onlineMode: boolean;
+  /** When true, players pick tiles from a public face-up market instead of drawing blind. */
+  tileMarketEnabled: boolean;
+  /** Face-up tile market (up to TILE_MARKET_SIZE tiles visible to all players). */
+  market: TileCode[];
   /** Pre-placement snapshot for same-turn revert. Null when no revert is available. */
   _snapshot?: GameState | null;
 };
@@ -89,13 +99,17 @@ export type GameState = {
 export type Action =
   | { type: 'join'; name: string }
   | { type: 'start_game' }
+  | { type: 'set_public_stocks'; enabled: boolean }
+  | { type: 'set_dividends_enabled'; enabled: boolean }
+  | { type: 'set_online_mode'; enabled: boolean }
+  | { type: 'set_tile_market_enabled'; enabled: boolean }
   | { type: 'place_tile'; tile: TileCode }
   | { type: 'choose_founding_chain'; chainId: ChainId }
   | { type: 'choose_merger_survivor'; chainId: ChainId }
   | { type: 'resolve_acquired_stock'; keep: number; sell: number; trade: number }
   | { type: 'buy_stocks'; purchases: { chainId: ChainId; count: number }[] }
-  | { type: 'draw_tile'; tile: TileCode }
-  | { type: 'discard_unplayable'; tile: TileCode; replacement: TileCode }
+  | { type: 'draw_tile'; tile?: TileCode }
+  | { type: 'discard_unplayable'; tile: TileCode; replacement?: TileCode }
   | { type: 'announce_end' }
   | { type: 'end_turn' }
   | { type: 'revert_placement' };

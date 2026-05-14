@@ -75,6 +75,11 @@ export async function POST(request: NextRequest) {
       },
     ],
     endAnnouncedBy: null,
+    publicStocks: true,
+    dividendsEnabled: false,
+    onlineMode: false,
+    tileMarketEnabled: false,
+    market: [],
   };
 
   const { error } = await supabaseAdmin

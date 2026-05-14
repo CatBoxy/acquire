@@ -132,6 +132,12 @@ function redactState(state: GameState, callerId: string): GameState {
     players: state.players.map((p) => ({
       ...p,
       hand: p.id === callerId ? p.hand : [],
+      stocks:
+        p.id === callerId || state.publicStocks
+          ? p.stocks
+          : (Object.fromEntries(
+              Object.keys(p.stocks).map((k) => [k, 0]),
+            ) as typeof p.stocks),
       session: '', // never leak session tokens
     })),
   };
